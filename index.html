@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Fexcalidraw — Virtual whiteboard for sketching hand-drawn like diagrams</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%236965db' d='M3 21l4-1 11-11-3-3L4 17l-1 4z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<canvas id="canvas"></canvas>
+
+<!-- ────────────────────────── top toolbar ────────────────────────── -->
+<div class="island" id="toolbar" role="toolbar" aria-label="Tools"></div>
+<div id="toolbarHint" class="hint"></div>
+<div class="island" id="topleft" role="group" aria-label="Menu"></div>
+<div class="island" id="topright" role="group" aria-label="Session"></div>
+
+<!-- ────────────────────────── floating panels ────────────────────────── -->
+<div class="island" id="panel" hidden></div>
+<div class="island" id="zoombar"></div>
+<div class="island" id="helpbar"></div>
+
+<!-- ────────────────────────── menus / modals ────────────────────────── -->
+<div class="island menu" id="mainmenu" hidden></div>
+<div class="island menu" id="ctxmenu" hidden></div>
+<div class="island menu" id="moremenu" hidden></div>
+
+<div id="scrim" hidden></div>
+
+<div id="palette" class="modal" hidden>
+  <div class="palette-box island">
+    <input id="paletteInput" type="text" placeholder="Search for commands…" autocomplete="off" spellcheck="false">
+    <div id="paletteList" class="palette-list"></div>
+  </div>
+</div>
+
+<div id="dialog" class="modal" hidden>
+  <div class="dialog-box island">
+    <h3 id="dialogTitle"></h3>
+    <div id="dialogBody"></div>
+    <div class="dialog-actions">
+      <button class="btn" data-dialog-cancel>Cancel</button>
+      <button class="btn primary" data-dialog-ok>Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- ────────────────────────── empty-canvas welcome ────────────────────────── -->
+<div id="welcome" hidden>
+  <div class="welcome-hint welcome-hint-menu">
+    <svg class="arrow arrow-menu" viewBox="0 0 90 130" fill="none" stroke="currentColor" stroke-width="1.4">
+      <path d="M78 118C58 108 24 84 8 22" stroke-linecap="round"/>
+      <path d="M8 22l-4 10M8 22l9 5" stroke-linecap="round"/>
+    </svg>
+    <span>Export, preferences,<br>languages, …</span>
+  </div>
+  <div class="welcome-hint welcome-hint-tool">
+    <svg class="arrow arrow-tool" viewBox="0 0 120 70" fill="none" stroke="currentColor" stroke-width="1.4">
+      <path d="M16 62C30 40 58 26 104 18" stroke-linecap="round"/>
+      <path d="M104 18l-11-1M104 18l-4 10" stroke-linecap="round"/>
+    </svg>
+    <span>Pick a tool &amp;<br>Start drawing!</span>
+  </div>
+
+  <div class="welcome-center">
+    <div class="logo-lockup">
+      <svg class="logo" viewBox="0 0 100 100" aria-hidden="true">
+        <path d="M14 78l6-16 40-51c3-4 8-4 11-1l7 7c3 3 2 8-1 11L28 76l-16 6z" fill="currentColor" opacity=".92"/>
+        <path d="M86 78l-6-16L40 11c-3-4-8-4-11-1l-7 7c-3 3-2 8 1 11l49 48 16 6z" fill="currentColor" opacity=".55"/>
+      </svg>
+      <span class="wordmark">Fexcalidraw</span>
+    </div>
+    <p class="welcome-note">Your drawings are saved in your browser's storage.<br>
+      Browser storage can be cleared unexpectedly.<br>
+      Save your work to a file regularly to avoid losing it.</p>
+
+    <div class="welcome-menu">
+      <button data-welcome="open"><span class="wi">📂</span><span class="wt">Open</span><span class="wk">Ctrl+O</span></button>
+      <button data-welcome="collab"><span class="wi">👥</span><span class="wt">Live collaboration…</span><span class="wk"></span></button>
+      <button data-welcome="help"><span class="wi">❔</span><span class="wt">Help</span><span class="wk">?</span></button>
+      <button data-welcome="reset"><span class="wi">⟲</span><span class="wt">Reset the canvas</span><span class="wk"></span></button>
+    </div>
+  </div>
+
+  <div class="welcome-hint welcome-hint-help">
+    <span>Shortcuts &amp; help</span>
+    <svg class="arrow arrow-help" viewBox="0 0 80 90" fill="none" stroke="currentColor" stroke-width="1.4">
+      <path d="M10 6c26 4 46 22 52 64" stroke-linecap="round"/>
+      <path d="M62 70l-9-7M62 70l4-11" stroke-linecap="round"/>
+    </svg>
+  </div>
+</div>
+
+<!-- text editor overlay -->
+<textarea id="texteditor" spellcheck="false"></textarea>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="fileinput" accept=".excalidraw,.json,application/json" hidden>
+<input type="file" id="imginput" accept="image/*" hidden>
+
+<script src="vendor/rough.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/edit.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -10,6 +10,10 @@ build step, no dependencies installed — open `index.html` in a browser.
 > An independent study project and clone. Not affiliated with Excalidraw Inc. `.excalidraw` files
 > are still read and written so drawings interchange with the original app.
 
+> **Experimental version.** This is a study project, not a production editor. Some Excalidraw
+> features are missing, incomplete or only partly implemented, and others may not behave exactly
+> as expected. Treat it as an experiment and save your work to a file regularly.
+
 ## Run
 
 ```
@@ -97,10 +101,21 @@ vendor/rough.js   rough.js 4.6.6 (UMD)
 fonts/Virgil.woff2
 ```
 
-## Known gaps
+## Known gaps and experimental status
 
-Real-time collaboration needs a backend, so the Share dialog generates a link but doesn't
-sync. Frames, laser pointer, and web embeds aren't built. Shape libraries aren't included.
+This is an experimental clone. Some Excalidraw features are missing or only partly implemented, and
+some of the features listed above may not work exactly as expected.
+
+- **No real-time collaboration** — the Share dialog generates a link but there is no backend, so it does not sync.
+- **Not built:** frames, laser pointer, web embeds, shape libraries, PDF export, and the full set of Excalidraw's menus and dialogs.
+- **Partial `.excalidraw` compatibility** — files are read and written, but advanced elements from the original app may be dropped or re-drawn differently.
+- **Partial UI** — some menu entries and shortcuts are placeholders or incomplete; localization/languages is not implemented.
+- **Export differences** — PNG/SVG output, padding and clipping can differ from Excalidraw, especially for text, bound labels and rough strokes.
+- **Short history** — 120 undo steps, kept in memory; reloading the page clears it.
+- **Storage** — drawings live in browser storage, which can be cleared unexpectedly. Save to a file regularly.
+- **Touch and mobile** — a mobile layout exists, but touch gestures and pen input are less tested than desktop.
+- **Large scenes** — performance and stability on very large drawings have not been stress-tested.
+- **Rough edges** — expect unfinished behaviour, visual differences and occasional bugs.
 
 ## License
 

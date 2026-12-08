@@ -8,16 +8,33 @@ const App = (window.App = {});
 const RG = window.rough;
 
 /* ---------------- constants ---------------- */
-/* Stroke palette is theme-aware: on a dark canvas the first swatch has to be
-   light, otherwise the default stroke is invisible. Excalidraw does the same. */
+/* Stroke palette is theme-aware: on a dark canvas the light inks come first,
+   otherwise the default stroke is invisible. Excalidraw does the same.
+   The extra shades after the first five mirror Excalidraw's open-swatch rows. */
 const PALETTE = {
   light: {
-    stroke: ['#1e1e1e', '#e03131', '#2f9e44', '#1971c2', '#f08c00'],
-    background: ['transparent', '#ffc9c9', '#b2f2bb', '#a5d8ff', '#ffec99'],
+    stroke: [
+      '#1e1e1e', '#e03131', '#2f9e44', '#1971c2', '#f08c00',
+      '#343a40', '#7048e8', '#c2255c', '#0c8599', '#5c940d',
+      '#e8590c', '#ae3ec9', '#1098ad', '#846358', '#495057',
+    ],
+    background: [
+      'transparent', '#ffc9c9', '#b2f2bb', '#a5d8ff', '#ffec99',
+      '#d0bfff', '#ffd8a8', '#fcc2d7', '#99e9f2', '#c0eb75',
+      '#e9ecef', '#ced4da',
+    ],
   },
   dark: {
-    stroke: ['#e9e9ee', '#ff8787', '#69db7c', '#4dabf7', '#ffc078'],
-    background: ['transparent', '#5f3d3d', '#3d5f45', '#2f4a63', '#5f5330'],
+    stroke: [
+      '#e9e9ee', '#ff8787', '#69db7c', '#4dabf7', '#ffc078',
+      '#ced4da', '#b197fc', '#faa2c1', '#66d9e8', '#a9e34b',
+      '#ffa94d', '#da77f2', '#3bc9db', '#d2bab0', '#adb5bd',
+    ],
+    background: [
+      'transparent', '#5f3d3d', '#3d5f45', '#2f4a63', '#5f5330',
+      '#463f66', '#5c4630', '#5c3d4b', '#2c5058', '#44502c',
+      '#33363a', '#3b3f45',
+    ],
   },
 };
 PALETTE.stroke = PALETTE.light.stroke;
@@ -283,19 +300,43 @@ geom.selectionHandles = function selectionHandles(els) {
     return out;
   }
 
-  /* text: no resize grip. A text element's box is the measured text, so
-     dragging it would give a frame that no longer matches the glyphs.
-     Excalidraw scales text with the font-size control instead. */
+  /* text: no box grip (the box is the glyphs), but a corner grip that scales
+     the font, which is how text is resized. */
   if (single && single.type === 'text') {
+    const b = geom.worldBBox(single);
     out.corners = geom.rotatedCorners(single).map(([x, y]) => App.worldToScreen(x, y));
+    out.handles = [{ kind: 'text-scale', pt: App.worldToScreen(b.x + b.w, b.y + b.h) }];
+    out.handles.push({ kind: 'rotate', pt: (() => {
+      const c = geom.center(single);
+      const a = rad(single.angle || 0);
+      const top = { x: b.x + b.w / 2, y: b.y };
+      const dx = top.x - (b.x + b.w / 2), dy = top.y - (b.y + b.h / 2);
+      const wx = c.x + dx * Math.cos(a) - dy * Math.sin(a);
+      const wy = c.y + dx * Math.sin(a) + dy * Math.cos(a);
+      const sp = App.worldToScreen(wx, wy);
+      return { x: sp.x + Math.sin(a) * 18, y: sp.y - Math.cos(a) * 18 };
+    })() });
     return out;
   }
 
-  /* images: a single corner grip */
+  /* images: full 8-grip resize plus rotation, like any other box */
   if (single && single.type === 'image') {
-    const b = geom.worldBBox(single);
-    out.corners = geom.rotatedCorners(single).map(([x, y]) => App.worldToScreen(x, y));
-    out.handles = [{ kind: 'resize', idx: 4, pt: App.worldToScreen(b.x + b.w, b.y + b.h), corner: true }];
+    const corners = geom.rotatedCorners(single).map(([x, y]) => App.worldToScreen(x, y));
+    out.corners = corners;
+    const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+    const spots = [
+      corners[0], mid(corners[0], corners[1]), corners[1], mid(corners[1], corners[2]),
+      corners[2], mid(corners[2], corners[3]), corners[3], mid(corners[3], corners[0]),
+    ];
+    spots.forEach((pt, i) => out.handles.push({ kind: 'resize', idx: i, pt, corner: i % 2 === 0 }));
+    const b = geom.localBBox(single);
+    const c = geom.center(single);
+    const a = rad(single.angle || 0);
+    const dx = b.x + b.w / 2 - c.x, dy = b.y - c.y;
+    const wx = c.x + dx * Math.cos(a) - dy * Math.sin(a);
+    const wy = c.y + dx * Math.sin(a) + dy * Math.cos(a);
+    const sp = App.worldToScreen(wx, wy);
+    out.handles.push({ kind: 'rotate', pt: { x: sp.x + Math.sin(a) * 18, y: sp.y - Math.cos(a) * 18 } });
     return out;
   }
 
@@ -990,7 +1031,7 @@ function drawSelectionOverlay() {
 
   for (const h of handles) {
     if (h.kind === 'rotate') continue;
-    handle(h.pt.x, h.pt.y, false);
+    handle(h.pt.x, h.pt.y, h.kind === 'text-scale');
   }
 
   const rot = handles.find((h) => h.kind === 'rotate');

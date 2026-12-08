@@ -106,6 +106,71 @@
     App.render();
   };
 
+  /* ================= colour picker ================= */
+  /** open the full palette popover for the given row ('stroke' | 'bg') */
+  UI.openColorPicker = function openColorPicker(kind, anchorEl) {
+    const pop = $('#colorpicker');
+    if (!pop.hidden && pop.dataset.kind === kind) { pop.hidden = true; return; }
+    closeMenus();
+    pop.dataset.kind = kind;
+    const isBg = kind === 'bg';
+    const all = isBg ? App.PALETTE.background : App.PALETTE.stroke;
+    const cur = isBg ? S.style.background : S.style.stroke;
+
+    const cells = all.map((c) => {
+      const cls = c === 'transparent' ? 'cp-cell transparent' : 'cp-cell';
+      const style = c === 'transparent' ? '' : `background:${c}`;
+      return `<button class="${cls} ${c === cur ? 'active' : ''}" data-pick="${c}" style="${style}" title="${c}"></button>`;
+    }).join('');
+
+    pop.innerHTML = `
+      <div class="cp-title">${isBg ? 'Background' : 'Stroke'} colors</div>
+      <div class="cp-grid">${cells}</div>
+      <div class="cp-sub">Hex code</div>
+      <div class="cp-hex">
+        <span>#</span>
+        <input id="cpInput" value="${cur === 'transparent' ? 'transparent' : cur.replace('#', '')}" spellcheck="false" autocomplete="off">
+        <input type="color" class="cp-native" id="cpNative" value="${/^#[0-9a-f]{6}$/i.test(cur) ? cur : '#1e1e1e'}">
+      </div>
+      <p class="cp-tip">Pick any colour, or type a hex code and press Enter.</p>`;
+
+    const r = anchorEl.getBoundingClientRect();
+    pop.hidden = false;
+    const ph = pop.getBoundingClientRect();
+    const left = Math.min(r.right + 8, window.innerWidth - ph.width - 12);
+    const top = Math.min(r.top, window.innerHeight - ph.height - 12);
+    pop.style.left = `${Math.max(8, left)}px`;
+    pop.style.top = `${Math.max(8, top)}px`;
+
+    const apply = (color) => {
+      const patch = isBg ? { background: color } : { stroke: color };
+      if (S.selectedIds.size) App.updateStyleOfSelection(patch);
+      Object.assign(S.style, patch);
+      App.render();
+      UI.sync();
+      UI.openColorPicker(kind, anchorEl); // re-render popover state
+      pop.hidden = false;
+    };
+
+    pop.onclick = (e) => {
+      const cell = e.target.closest('[data-pick]');
+      if (cell) { apply(cell.dataset.pick); return; }
+    };
+    const input = pop.querySelector('#cpInput');
+    input.addEventListener('keydown', (ev) => {
+      if (ev.key !== 'Enter') return;
+      ev.preventDefault();
+      let v = input.value.trim();
+      if (v === 'transparent') { apply('transparent'); return; }
+      if (!v.startsWith('#')) v = '#' + v;
+      if (/^#[0-9a-f]{6}$/i.test(v) || /^#[0-9a-f]{3}$/i.test(v)) apply(v);
+    });
+    input.addEventListener('focus', () => { pop.dataset.typing = '1'; });
+    input.addEventListener('blur', () => { delete pop.dataset.typing; });
+    pop.querySelector('#cpNative').addEventListener('input', (ev) => apply(ev.target.value));
+    setTimeout(() => input.focus(), 0);
+  };
+
   /* ================= properties panel ================= */
   UI.sync = function sync() {
     const els = scene.selected();
@@ -145,6 +210,20 @@
     if (lab) lab.textContent = `${Math.round(S.view.zoom * 100)}%`;
   };
 
+  /**
+   * A colour row: the five quick swatches, plus the current colour if it isn't
+   * one of them, plus a "more" chip that opens the full picker.
+   */
+  function colorRow(kind, all, active) {
+    const QUICK = 5;
+    const quick = all.slice(0, QUICK);
+    const extra = active && !quick.includes(active) ? [active] : [];
+    const cells = [...quick, ...extra].map((c) => swatchBtn(kind, c, active === c)).join('');
+    const more = `<button class="pbtn more-swatch" data-picker="${kind}" aria-pressed="false" title="More colors…">
+        <span class="swatch more">+</span></button>`;
+    return `<div class="prow">${cells}${more}</div>`;
+  }
+
   const strokeSwatches = () =>
     App.PALETTE.stroke
       .map(
@@ -176,8 +255,8 @@
     const textOnly = has && els.every((e) => e.type === 'text');
 
     if (!textOnly) {
-      html += grp('Stroke', `<div class="prow">${App.PALETTE.stroke.map((c) => swatchBtn('stroke', c, selStyle.stroke === c)).join('')}</div>`);
-      html += grp('Background', `<div class="prow">${App.PALETTE.background.map((c) => swatchBtn('bg', c, selStyle.background === c)).join('')}</div>`);
+      html += grp('Stroke', colorRow('stroke', App.PALETTE.stroke, selStyle.stroke));
+      html += grp('Background', colorRow('bg', App.PALETTE.background, selStyle.background));
       html += grp(
         'Fill',
         `<div class="prow">
@@ -327,6 +406,8 @@
     };
 
     panel.onclick = (e) => {
+      const picker = e.target.closest('[data-picker]');
+      if (picker) { UI.openColorPicker(picker.dataset.picker, picker); return; }
       const b = e.target.closest('[data-stroke],[data-bg],[data-fillStyle],[data-strokeWidth],[data-strokeStyle],[data-roughness],[data-edges],[data-arrowheadEnd],[data-lineStyle],[data-fontFamily],[data-fontSize],[data-textAlign],[data-Z],[data-align],[data-action],[data-z]');
       if (!b) return;
       const d = b.dataset;
@@ -633,12 +714,12 @@
   };
 
   function closeMenus() {
-    ['#mainmenu', '#ctxmenu', '#moremenu'].forEach((s) => { const el = $(s); if (el) el.hidden = true; });
+    ['#mainmenu', '#ctxmenu', '#moremenu', '#colorpicker'].forEach((s) => { const el = $(s); if (el) el.hidden = true; });
   }
   UI.closeAllMenus = closeMenus;
 
   document.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('.menu') || e.target.closest('[data-act="menu"]') || e.target.closest('[data-tool="more"]')) return;
+    if (e.target.closest('.menu') || e.target.closest('[data-act="menu"]') || e.target.closest('[data-tool="more"]') || e.target.closest('[data-picker]')) return;
     closeMenus();
   }, true);
 

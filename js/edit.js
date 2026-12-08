@@ -113,6 +113,7 @@
     if (!e) { canvas.style.cursor = 'default'; return; }
     const h = hitHandle(e.clientX, e.clientY);
     if (h) {
+      if (h.kind === 'text-scale') { canvas.style.cursor = 'nwse-resize'; return; }
       if (h.kind === 'rotate') { canvas.style.cursor = 'grab'; return; }
       if (h.kind === 'mid' || h.kind === 'mid-add') {
         /* bend grips behave exactly like the endpoints: plain pointer */
@@ -445,6 +446,14 @@
       const h = hitHandle(e.clientX, e.clientY);
 
       /* multi-selection scaling: remember every element's start box */
+      if (h && h.kind === 'text-scale') {
+        /* scaling text changes its font size, not its box */
+        const el = scene.selected()[0];
+        if (!el) return;
+        App.history.push();
+        drag = { mode: 'text-scale', el, baseFont: el.fontSize, start: w };
+        return;
+      }
       if (h && h.kind === 'resize' && App.scene.selected().length > 1) {
         App.history.push();
         drag = {
@@ -729,6 +738,20 @@
         App.render();
         break;
       }
+      case 'text-scale': {
+        /* scale the font by how far the grip is dragged from the text centre */
+        const el = drag.el;
+        const c = geom.center(el);
+        const d0 = Math.max(8, Math.hypot(drag.start.x - c.x, drag.start.y - c.y));
+        const d1 = Math.max(8, Math.hypot(w.x - c.x, w.y - c.y));
+        const scale = clamp(d1 / d0, 0.15, 12);
+        el.fontSize = Math.max(4, Math.round(drag.baseFont * scale));
+        const m = App.measureText(el);
+        el.w = m.w;
+        el.h = m.h;
+        App.render();
+        break;
+      }
       case 'mid': {
         /* drag a bend point: the polyline gains a vertex at the pointer */
         const el = drag.el;
@@ -869,7 +892,7 @@
       return;
     }
 
-    if (mode === 'move' || mode === 'resize' || mode === 'resize-endpoint' || mode === 'rotate' || mode === 'group-resize' || mode === 'group-rotate') {
+    if (mode === 'move' || mode === 'resize' || mode === 'resize-endpoint' || mode === 'rotate' || mode === 'group-resize' || mode === 'group-rotate' || mode === 'text-scale') {
       App.history.push();
       App.UI.sync();
     }

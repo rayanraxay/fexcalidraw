@@ -213,24 +213,29 @@ html[data-theme='dark'] .btn:hover { background: #3a3a45; }
    current colour isn't one of the quick five. Let them shrink so the row never
    wraps, whatever the count. */
 .prow:has(> .more-swatch) { flex-wrap: nowrap; }
-.prow:has(> .more-swatch) > .pbtn {
-  width: auto;
-  flex: 1 1 0;
-  min-width: 0;
-  max-width: 33px;
-}
+.prow .pbtn { width: 32px; }
 .pbtn:hover { background: #f1f0ff; }
 html[data-theme='dark'] .pbtn:hover { background: #2f2f39; }
 .pbtn[aria-pressed='true'] { background: var(--primary-light); }
 .pbtn[aria-pressed='true'] svg, .pbtn[aria-pressed='true'] span { color: var(--primary-darker); }
 .pbtn svg { width: 18px; height: 18px; }
+
+/* colour chips show selection as a ring only — no tinted backdrop, otherwise
+   the chosen colour reads as a different size from its neighbours */
+.pbtn:has(> .swatch)[aria-pressed='true'] { background: transparent; }
+.pbtn:has(> .swatch):hover { background: transparent; }
+
+/* Every chip is the same 20px square and the colour fills it edge to edge.
+   Selection is drawn as a ring just outside the chip (not by growing it), so
+   the selected swatch never looks bigger than its neighbours. */
 .swatch {
   width: 20px; height: 20px;
   border-radius: 5px;
-  border: 1px solid rgba(0,0,0,.12);
+  border: 1px solid rgba(0, 0, 0, .16);
   position: relative;
+  display: block;
 }
-html[data-theme='dark'] .swatch { border-color: rgba(255,255,255,.16); }
+html[data-theme='dark'] .swatch { border-color: rgba(255, 255, 255, .20); }
 .swatch.transparent {
   background-image: linear-gradient(45deg, #ddd 25%, transparent 25%, transparent 75%, #ddd 75%),
                     linear-gradient(45deg, #ddd 25%, transparent 25%, transparent 75%, #ddd 75%);
@@ -241,11 +246,11 @@ html[data-theme='dark'] .swatch { border-color: rgba(255,255,255,.16); }
 .swatch.sel::after {
   content: '';
   position: absolute;
-  inset: -4px;
-  border: 1.5px solid var(--primary);
+  inset: -3px;
+  border: 1px solid var(--primary);
   border-radius: 7px;
+  pointer-events: none;
 }
-.swatch { box-shadow: 0 0 0 2px var(--island-bg) inset; }
 .swatch.more {
   display: grid;
   place-items: center;

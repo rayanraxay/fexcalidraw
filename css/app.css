@@ -251,14 +251,10 @@ html[data-theme='dark'] .swatch { border-color: rgba(255, 255, 255, .20); }
   border-radius: 7px;
   pointer-events: none;
 }
+/* the "more colour" chip paints a colour (or a colour wheel) instead of a
+   plus sign, so it must not carry the white backdrop the icon chip used */
 .swatch.more {
-  display: grid;
-  place-items: center;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-dim);
-  background: var(--island-bg);
-  border: 1px solid var(--border);
+  display: block;
   line-height: 1;
 }
 

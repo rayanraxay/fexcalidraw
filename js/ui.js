@@ -211,16 +211,20 @@
   };
 
   /**
-   * A colour row: the five quick swatches, plus the current colour if it isn't
-   * one of them, plus a "more" chip that opens the full picker.
+   * A colour row: the five quick swatches plus the "more" chip that opens the
+   * full picker. The more chip paints the current colour (or a colour-wheel
+   * pattern) rather than a plus sign, so the row reads as six colours.
    */
   function colorRow(kind, all, active) {
     const QUICK = 5;
     const quick = all.slice(0, QUICK);
-    const extra = active && !quick.includes(active) ? [active] : [];
-    const cells = [...quick, ...extra].map((c) => swatchBtn(kind, c, active === c)).join('');
-    const more = `<button class="pbtn more-swatch" data-picker="${kind}" aria-pressed="false" title="More colors…">
-        <span class="swatch more">+</span></button>`;
+    const cells = quick.map((c) => swatchBtn(kind, c, active === c)).join('');
+    const isCustom = active && !quick.includes(active);
+    const moreStyle = isCustom
+      ? `background:${active === 'transparent' ? '#fff' : active}`
+      : 'background:conic-gradient(from 210deg,#e03131,#f08c00,#2f9e44,#1971c2,#7048e8,#e03131)';
+    const more = `<button class="pbtn more-swatch" data-picker="${kind}" aria-pressed="${!!isCustom}" title="More colors…">
+        <span class="swatch more ${isCustom ? 'sel' : ''}" style="${moreStyle}"></span></button>`;
     return `<div class="prow">${cells}${more}</div>`;
   }
 

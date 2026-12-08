@@ -447,11 +447,24 @@
 
       /* multi-selection scaling: remember every element's start box */
       if (h && h.kind === 'text-scale') {
-        /* scaling text changes its font size, not its box */
+        /* scaling text changes its font size, not its box.
+           The scale reference has to be frozen at drag start: the element's
+           centre moves as the box grows, so recomputing it each frame feeds
+           back into the ratio and the size runs away. */
         const el = scene.selected()[0];
         if (!el) return;
         App.history.push();
-        drag = { mode: 'text-scale', el, baseFont: el.fontSize, start: w };
+        const c = geom.center(el);
+        const origin = el.containerId ? null : { x: el.x, y: el.y };
+        drag = {
+          mode: 'text-scale',
+          el,
+          baseFont: el.fontSize,
+          anchor: { x: el.x, y: el.y },
+          center: c,
+          startDist: Math.max(8, Math.hypot(w.x - c.x, w.y - c.y)),
+          startPointer: { x: w.x, y: w.y },
+        };
         return;
       }
       if (h && h.kind === 'resize' && App.scene.selected().length > 1) {
@@ -739,17 +752,26 @@
         break;
       }
       case 'text-scale': {
-        /* scale the font by how far the grip is dragged from the text centre */
+        /* Scale by the ratio of the pointer's distance from the ORIGINAL centre.
+           The centre is frozen at drag start, so growing the box can't feed
+           back into the ratio. */
         const el = drag.el;
-        const c = geom.center(el);
-        const d0 = Math.max(8, Math.hypot(drag.start.x - c.x, drag.start.y - c.y));
+        const c = drag.center;
         const d1 = Math.max(8, Math.hypot(w.x - c.x, w.y - c.y));
-        const scale = clamp(d1 / d0, 0.15, 12);
-        el.fontSize = Math.max(4, Math.round(drag.baseFont * scale));
-        const m = App.measureText(el);
-        el.w = m.w;
-        el.h = m.h;
-        App.render();
+        const scale = clamp(d1 / drag.startDist, 0.15, 12);
+        const next = Math.max(4, Math.round(drag.baseFont * scale));
+        if (next !== el.fontSize) {
+          el.fontSize = next;
+          const m = App.measureText(el);
+          el.w = m.w;
+          el.h = m.h;
+          /* keep the element where it started so only the type size changes */
+          if (!el.containerId) {
+            el.x = drag.anchor.x;
+            el.y = drag.anchor.y;
+          }
+          App.render();
+        }
         break;
       }
       case 'mid': {
